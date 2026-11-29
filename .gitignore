@@ -1,0 +1,3 @@
+# Built or extracted locally, never committed
+prebuilts/kernel/Image
+prebuilts/images/*.img

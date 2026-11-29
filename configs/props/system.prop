@@ -1,0 +1,10 @@
+# Flarix OS system properties for flame
+
+# Virtual A/B compression (matches stock vendor)
+ro.virtual_ab.enabled=true
+ro.virtual_ab.compression.enabled=true
+ro.virtual_ab.userspace.snapshots.enabled=true
+
+# Use the Flarix kernel's MGLRU + zram well on 4/6 GB devices
+ro.lmk.use_minfree_levels=false
+ro.lmk.use_psi=true

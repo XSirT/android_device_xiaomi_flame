@@ -1,0 +1,11 @@
+# Flarix OS product properties for flame
+
+# Flarix Glass: stock vendor sets supports_background_blur=0. The product
+# partition loads after vendor, so this re-enables real-time window blur.
+# Glass Lite (4 GB model) lowers blur radius in SystemUI, not here.
+ro.surface_flinger.supports_background_blur=1
+ro.sf.blurs_are_expensive=1
+persist.sysui.disableBlur=false
+
+# Flarix identity
+ro.flarix.device=flame
