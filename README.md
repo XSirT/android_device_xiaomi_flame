@@ -8,7 +8,7 @@ It was written from scratch from the stock HyperOS 3 firmware (Android 16 system
 Android 15 vendor, Linux 6.6 GKI).
 
 ## What runs on the phone
-- **Flarix OS:** system, system_ext, product, init_boot.
+- **Flarix OS:** system, system_ext, product, boot (GKI kernel + generic ramdisk; flame has no init_boot), recovery.
 - **Flarix kernel:** prebuilt `Image` in `prebuilts/kernel/` (6.6 GKI + KernelSU-Next/SUSFS).
 - **Kept stock:** vendor, odm, vendor_dlkm, system_dlkm, vendor_boot, dtbo, so camera,
   modem, display, audio and fingerprint use Xiaomi's own working code.
@@ -21,15 +21,28 @@ is published by the `Dump stock firmware` workflow:
 - branch `dump/<version>`: extracted files
 - branches `aospdtgen/<version>` and `twrpdtgen/<version>`: auto-generated reference trees
 
-## Before the first build: two values to fill in
-Run on the phone (stock HyperOS 3 or any ROM on it):
-```
-adb shell lpdump | grep -iE "size|group"
-adb shell blockdev --getsize64 /dev/block/by-name/init_boot_a
-```
-Then in `BoardConfig.mk` replace `FLARIX_SET_FROM_LPDUMP` (super size) and
-`FLARIX_SET_FROM_LPDUMP_MINUS_4MB` (group size = super minus 4194304), and check
-`BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE`.
+## Device facts (all read from the OS3.0.303.0.WGUINXM dump, nothing to fill in)
+| What | Value | Source |
+|---|---|---|
+| super | 7725907968 bytes | `_info/super-metadata.txt` |
+| group | `qti_dynamic_partitions`, 7715422208 bytes | same |
+| boot / vendor_boot | 100663296 each, header v4 | stock images |
+| recovery | 104857600, own A/B partition | stock images |
+| dtbo | 24117248 (4 overlays) | stock images |
+| init_boot | **none** (ramdisk is in boot) | partition list |
+| panel | 720x1640 LCD, 120/60 Hz, 320 dpi, no AOD | `device_features/flame.xml`, props |
+| kernel | 6.6.118-android15-8 | `_info/kernel-version.txt` |
+| security patch | vendor 2026-06-05 | vendor build.prop |
+| release | `bp2a` (stock id BP2A.250605.031.A3) | system build.prop |
+
+Files taken from the dump: `configs/fstab/fstab.default`, `configs/displayconfig/`
+(brightness/nits maps), `configs/vintf/` (VINTF notes), `proprietary-files-ims.txt`
+(176 Qualcomm calls/VoLTE files from system_ext).
+
+## Flashing note: delete `mi_ext`
+Stock fstab overlays `mi_ext` (HyperOS apps) on top of `/product` and `/system/app`.
+A full Flarix OTA rewrites super without it. If you flash images in fastbootd instead, run
+`fastboot delete-logical-partition mi_ext_a` (and `_b`) first, or HyperOS apps will mix in.
 
 ## Building from source
 Flarix OS is built on AOSP (Android 16), the same way OEM ROMs like ColorOS and HyperOS are.
@@ -47,8 +60,9 @@ ls build/release/release_configs/        # pick the release name for lunch (bp2a
 ```
 
 ## Known risks for the first boots (expected, fixed with logs)
-- VoLTE/VoWiFi: Qualcomm's system-side IMS pieces (ims, qti-telephony) are not in AOSP; take them from the stock system_ext dump.
-- HALs the Android 16 system wants that the Android 15 vendor doesn't declare (VINTF).
-- Display cutout/rounded-corner overlay still to be taken from the stock overlay APK.
-- `lunch` release name (`bp2a`) to be confirmed against the synced AOSP tag.
+- VoLTE/VoWiFi: the 176 files in `proprietary-files-ims.txt` must go into a `vendor/xiaomi/flame`
+  blobs repo (device.mk picks up `flame-vendor.mk` once it exists). Xiaomi's own telephony jars
+  are left out; if `qti-telephony-common` needs them, IMS will need a shim.
+- Display cutout: HyperOS draws it from its own framework, not from an overlay, so the
+  notch size is set after the first boot (`adb shell dumpsys display`).
 - Default home: Flarix Launcher and Launcher3 (kept for Recents) are both installed; Flarix Setup should set Flarix Launcher as home.

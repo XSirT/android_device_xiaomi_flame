@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flarix: Xiaomi flame framework values, taken from the stock
+     product/etc/device_features/flame.xml (OS3.0.303.0.WGUINXM). -->
+<resources>
+    <!-- fpsList = 120, 60; defaultFps = 60 -->
+    <integer name="config_defaultRefreshRate">60</integer>
+    <integer name="config_defaultPeakRefreshRate">120</integer>
+
+    <!-- LCD panel: support_aod = false -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <bool name="config_dozeAlwaysOn">false</bool>
+
+    <!-- Light sensor present, stock auto brightness on -->
+    <bool name="config_automatic_brightness_available">true</bool>
+
+    <!-- Brightness <-> nits curve comes from product/etc/displayconfig/display_id_*.xml -->
+    <bool name="config_displayWhiteBalanceAvailable">false</bool>
+
+    <!-- Stock: high-perf transitions on -->
+    <bool name="config_deviceSupportsHighPerfTransitions">true</bool>
+</resources>

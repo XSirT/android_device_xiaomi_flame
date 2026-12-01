@@ -4,7 +4,7 @@
 LOCAL_PATH := device/xiaomi/flame
 
 # Shipping / board API levels (from stock vendor build.prop)
-PRODUCT_SHIPPING_API_LEVEL := 34
+PRODUCT_SHIPPING_API_LEVEL := 34   # ro.product.first_api_level=34
 BOARD_SHIPPING_API_LEVEL := 31
 BOARD_API_LEVEL := 31
 
@@ -39,13 +39,26 @@ PRODUCT_PACKAGES += \
     fastbootd \
     android.hardware.fastboot-service.example_recovery
 
-# Screen: 6.88" HD+ 720x1640, waterdrop notch
+# Screen: 6.88" HD+ 720x1640 LCD, 120/60 Hz, 320 dpi, waterdrop notch
 TARGET_SCREEN_HEIGHT := 1640
 TARGET_SCREEN_WIDTH := 720
 
-# Overlays (Flarix display/notch overlays are added once read from the stock overlay apk)
-DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
-PRODUCT_ENFORCE_RRO_TARGETS := *
+# Display: stock DisplayDeviceConfig files (brightness->nits map, HBM, ambient
+# horizons) for every panel variant, read by AOSP DisplayManager from /product
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*.xml,$(LOCAL_PATH)/configs/displayconfig,$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig)
+
+# Device overlays (refresh rate, LCD/no AOD, brightness) as runtime resource overlays
+PRODUCT_PACKAGES += \
+    FlarixFlameFrameworkOverlay \
+    FlarixFlameSystemUIOverlay
+
+# Calls / VoLTE / VoWiFi: Qualcomm IMS pieces from stock system_ext.
+# The list is proprietary-files-ims.txt; they are pulled into vendor/xiaomi/flame
+# and enabled with this flag once that repo exists.
+ifneq ($(wildcard vendor/xiaomi/flame/flame-vendor.mk),)
+$(call inherit-product, vendor/xiaomi/flame/flame-vendor.mk)
+endif
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += $(LOCAL_PATH)

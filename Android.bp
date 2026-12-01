@@ -1,0 +1,16 @@
+// Flarix OS - Xiaomi flame device overlays
+soong_namespace {}
+
+runtime_resource_overlay {
+    name: "FlarixFlameFrameworkOverlay",
+    manifest: "overlay/FlarixFlameFrameworkOverlay/AndroidManifest.xml",
+    resource_dirs: ["overlay/FlarixFlameFrameworkOverlay/res"],
+    product_specific: true, // vendor is the stock prebuilt image
+}
+
+runtime_resource_overlay {
+    name: "FlarixFlameSystemUIOverlay",
+    manifest: "overlay/FlarixFlameSystemUIOverlay/AndroidManifest.xml",
+    resource_dirs: ["overlay/FlarixFlameSystemUIOverlay/res"],
+    product_specific: true, // vendor is the stock prebuilt image
+}

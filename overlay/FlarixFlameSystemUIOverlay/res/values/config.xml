@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LCD: no AOD, so the doze pulse does not try to light the whole panel -->
+    <bool name="doze_display_state_supported">false</bool>
+</resources>
