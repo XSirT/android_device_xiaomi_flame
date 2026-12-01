@@ -1,0 +1,1 @@
+--header_version 4 --kernel /mnt/fwdump/dump/bootimg/recovery/kernel --ramdisk /mnt/fwdump/dump/bootimg/recovery/ramdisk --cmdline ''
