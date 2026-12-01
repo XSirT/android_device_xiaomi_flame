@@ -1,0 +1,153 @@
+name: Dump stock firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Xiaomi fastboot ROM (.tgz) URL"
+        required: true
+        default: "https://cdnorg.d.miui.com/OS3.0.303.0.WGUINXM/flame_in_global_images_OS3.0.303.0.WGUINXM_20261010.0000.00_16.0_in_a8222f7a67.tgz"
+      version:
+        description: "Firmware version (used for tag and branch names)"
+        required: true
+        default: "OS3.0.303.0.WGUINXM"
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      W: /mnt/fwdump
+      VER: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/local/lib/android \
+            /usr/local/share/boost /usr/share/swift /usr/local/lib/node_modules /usr/local/share/chromium \
+            /usr/local/share/powershell /opt/microsoft /opt/google /opt/az
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          sudo swapoff -a; sudo rm -f /mnt/swapfile /swapfile
+          sudo mkdir -p $W && sudo chown $USER $W
+          df -h / /mnt
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils device-tree-compiler lz4 zstd cpio e2fsprogs file >/dev/null
+          fsck.erofs --help 2>&1 | head -3 || true
+          mkdir -p $W/tools
+          curl -fsSL -o $W/tools/lpunpack.py https://raw.githubusercontent.com/unix3dgforce/lpunpack/master/lpunpack.py
+          git clone -q --depth 1 https://android.googlesource.com/platform/system/tools/mkbootimg $W/tools/mkbootimg
+          pip install --break-system-packages -q aospdtgen twrpdtgen || true
+
+      - name: Download and decode firmware
+        run: sudo -E bash scripts/dump/dump-firmware.sh "${{ inputs.url }}" $W && sudo chown -R $USER $W
+
+      - name: Generate device trees (aospdtgen / twrpdtgen)
+        continue-on-error: true
+        run: |
+          cd $W
+          python3 -m aospdtgen $W/dump -o $W/aospdtgen 2>&1 | tail -20 || true
+          for img in recovery vendor_boot boot; do
+            [ -f dump/$img.img ] || continue
+            python3 -m twrpdtgen dump/$img.img -o $W/twrpdtgen 2>&1 | tail -10 && break || true
+          done
+          ls -R $W/aospdtgen $W/twrpdtgen 2>/dev/null | head -60
+
+      - name: Summary file
+        run: |
+          D=$W/dump; S=$D/DUMP_INFO.md
+          {
+            echo "# Xiaomi flame stock firmware dump: $VER"
+            echo
+            echo "Source: ${{ inputs.url }}"
+            echo
+            echo "Dumped by the Flarix OS workflow on $(date -u +%F). Full partition images are in the release \`stock-$VER\`."
+            echo
+            echo "## Key properties"
+            echo '```'
+            grep -rhE '^ro\.(product\.(vendor\.)?(device|model|name|brand|manufacturer)|build\.fingerprint|vendor\.build\.fingerprint|board\.platform|build\.version\.(release|sdk|security_patch)|vendor\.build\.security_patch|product\.first_api_level|vendor\.api_level|boot\.hardware\.revision)=' $D/_info/props 2>/dev/null | sort -u
+            echo '```'
+            echo; echo "## Kernel"; echo '```'; cat $D/_info/kernel-version.txt 2>/dev/null; echo '```'
+            echo; echo "## Partitions"; echo
+            for d in $D/*/; do n=$(basename $d); [ $n = _info ] && continue; echo "- \`$n\`: $(find $d -type f | wc -l) files, $(du -sh $d | cut -f1)"; done
+            echo; echo "## Kernel modules: $(wc -l < $D/_info/kernel-modules.txt)"
+            echo; echo "## Device trees decompiled: $(ls $D/_info/dt/*.dts 2>/dev/null | wc -l) (see \`_info/dt\`)"
+          } > $S
+          cat $S
+
+      - name: Publish partition images (release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: stock-${{ inputs.version }}
+          name: "Stock firmware ${{ inputs.version }} (decoded)"
+          body: |
+            Images from the official Xiaomi fastboot ROM ${{ inputs.version }} for flame.
+            Logical partitions from super.img are zstd-compressed (`zstd -d file.img.zst`).
+            Files over 1.9 GB are split: join with `cat x.part00 x.part01 > x`.
+            Extracted file trees: branch `dump/${{ inputs.version }}`. Generated trees: branches `aospdtgen/...` and `twrpdtgen/...`.
+          files: /mnt/fwdump/out/images/*
+
+      - name: Push extracted files and generated trees (branches)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          push_dir() {  # <src dir> <branch> <filter: all|lite>
+            local src="$1" br="$2" mode="$3" R=$W/repo-$(echo $br | tr / _)
+            rm -rf $R; mkdir -p $R; cd $R
+            git init -q; git checkout -q --orphan "$br"
+            git config user.name "flarix-bot"; git config user.email "flarix-bot@users.noreply.github.com"
+            git config http.postBuffer 524288000
+            git remote add origin "$REMOTE"
+            # rsync filter: no file over 95 MB (GitHub limit); app/runtime binaries live in the release images
+            local ex=(--max-size=95m)
+            [ "$mode" = lite ] && ex+=(--exclude='*.apk' --exclude='*.apex' --exclude='*.capex' --exclude='*.jar' --exclude='*.odex' --exclude='*.vdex' --exclude='*.art' --exclude='*.oat' --exclude='*.prof')
+            rsync -a "${ex[@]}" "$src"/ ./ 2>/dev/null
+            # commit + push one chunk at a time so no single push gets near the 2 GB limit
+            local chunks=()
+            for top in $(ls -A | grep -v '^\.git$'); do
+              if [ -d "$top" ] && [ "$(du -sm "$top" | cut -f1)" -gt 1200 ]; then
+                for sub in "$top"/*; do chunks+=("$sub"); done
+              else chunks+=("$top"); fi
+            done
+            for c in "${chunks[@]}"; do
+              git add -A -- "$c" 2>/dev/null || continue
+              git diff --cached --quiet && continue
+              git commit -q -m "$VER: $c"
+              for t in 1 2 3; do git push -q origin "HEAD:refs/heads/$br" && break; sleep 20; done
+            done
+            echo "$br: $(git rev-list --count HEAD) commits, $(du -sh --exclude=.git . | cut -f1)"
+            cd $W
+          }
+          sudo apt-get install -y -qq rsync >/dev/null
+          # full trees for vendor-side partitions, configs/libs for the system side
+          mkdir -p $W/stage
+          for d in $W/dump/*; do
+            n=$(basename $d)
+            case $n in
+              system|system_ext|product|mi_ext) mkdir -p $W/stage/lite; mv $d $W/stage/lite/ ;;
+            esac
+          done
+          push_dir $W/dump "dump/$VER" all
+          # second pass on the same branch for the system-side partitions (configs, libs, props; no APKs)
+          R=$W/repo-dump_$VER; [ -d $W/stage/lite ] && {
+            cd $R; rsync -a --max-size=95m --exclude='*.apk' --exclude='*.apex' --exclude='*.capex' --exclude='*.jar' \
+              --exclude='*.odex' --exclude='*.vdex' --exclude='*.art' --exclude='*.oat' --exclude='*.prof' $W/stage/lite/ ./
+            for top in system system_ext product mi_ext; do
+              [ -d $top ] || continue
+              for sub in $top/*; do
+                git add -A -- "$sub"; git diff --cached --quiet && continue
+                git commit -q -m "$VER: $sub (no apks)"
+                for t in 1 2 3; do git push -q origin "HEAD:refs/heads/dump/$VER" && break; sleep 20; done
+              done
+            done
+            cd $W; }
+          [ -d $W/aospdtgen ] && push_dir $W/aospdtgen "aospdtgen/$VER" all || echo "no aospdtgen output"
+          [ -d $W/twrpdtgen ] && push_dir $W/twrpdtgen "twrpdtgen/$VER" all || echo "no twrpdtgen output"
