@@ -1,16 +1,25 @@
-# Flarix OS device tree: Xiaomi flame
+# Flarix OS: Xiaomi flame device tree
 
 POCO M7 5G / Redmi 14C 5G / Redmi 14R 5G, Snapdragon 4 Gen 2 (parrot / ravelin)
 
-Written from scratch from the stock HyperOS 3 firmware (OS3.0.2.0.WGUCNXM,
-Android 16 system, Android 15 "mivendor", Linux 6.6.82 GKI).
+Flarix OS is its own ROM: Flarix Launcher, Flarix Setup, Flarix Glass, the Flarix Pill,
+Flarix Studio and the Flarix kernel. This repo is the device tree that makes it run on flame.
+It was written from scratch from the stock HyperOS 3 firmware (Android 16 system,
+Android 15 vendor, Linux 6.6 GKI).
 
-## How it works (v1)
-- **Built from source:** system, system_ext, product (Flarix OS on LineageOS 23), init_boot.
-- **Flarix kernel:** prebuilt `Image` in `prebuilts/kernel/` (6.6.82 GKI + KernelSU-Next/SUSFS).
+## What runs on the phone
+- **Flarix OS:** system, system_ext, product, init_boot.
+- **Flarix kernel:** prebuilt `Image` in `prebuilts/kernel/` (6.6 GKI + KernelSU-Next/SUSFS).
 - **Kept stock:** vendor, odm, vendor_dlkm, system_dlkm, vendor_boot, dtbo, so camera,
   modem, display, audio and fingerprint use Xiaomi's own working code.
-- **Dropped:** `mi_ext` (Xiaomi app overlays, `nofail` in stock fstab).
+- **Dropped:** `mi_ext` (Xiaomi app overlays).
+
+## Stock firmware dump
+The decoded stock firmware (every file, props, `.dts`, kernel modules, partition images)
+is published by the `Dump stock firmware` workflow:
+- release `stock-<version>`: partition and firmware images
+- branch `dump/<version>`: extracted files
+- branches `aospdtgen/<version>` and `twrpdtgen/<version>`: auto-generated reference trees
 
 ## Before the first build: two values to fill in
 Run on the phone (stock HyperOS 3 or any ROM on it):
@@ -22,18 +31,22 @@ Then in `BoardConfig.mk` replace `FLARIX_SET_FROM_LPDUMP` (super size) and
 `FLARIX_SET_FROM_LPDUMP_MINUS_4MB` (group size = super minus 4194304), and check
 `BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE`.
 
-## Build on Crave (no PC needed)
+## Building from source
+Flarix uses the LineageOS 23 source tree as its build base (like crDroid, Infinity X and
+Evolution X do); the Flarix parts are added on top through `flarix_local_manifest.xml`.
+The product makefile is still named `lineage_flame.mk` because that build base expects it.
+A full source build needs a build server (about 300 GB of disk); GitHub Actions is too small.
 ```
 repo init -u https://github.com/LineageOS/android.git -b lineage-23.0 --git-lfs --depth=1
 mkdir -p .repo/local_manifests && cp flarix_local_manifest.xml .repo/local_manifests/flarix.xml
-/opt/crave/resync.sh
+repo sync -c -j8 --no-tags --no-clone-bundle
 device/xiaomi/flame/scripts/extract-stock-images.sh <HyperOS3 fastboot .tgz>
 cp <Flarix kernel Image> device/xiaomi/flame/prebuilts/kernel/Image
 . build/envsetup.sh && lunch lineage_flame-bp2a-userdebug && m bacon
 ```
 
 ## Known risks for the first boots (expected, fixed with logs)
-- VoLTE/VoWiFi: Qualcomm's system-side IMS pieces are not in LineageOS by default.
+- VoLTE/VoWiFi: Qualcomm's system-side IMS pieces are not in the source base by default.
 - HALs the Android 16 system wants that the Android 15 vendor doesn't declare (VINTF).
 - Display cutout/rounded-corner overlay still to be taken from the stock overlay APK.
 - `lunch` release name (`bp2a`) to be confirmed against lineage-23.0.
