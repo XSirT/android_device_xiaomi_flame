@@ -8,6 +8,10 @@ PRODUCT_SHIPPING_API_LEVEL := 34
 BOARD_SHIPPING_API_LEVEL := 31
 BOARD_API_LEVEL := 31
 
+# Kernel: the prebuilt Flarix GKI kernel goes into boot.img
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilts/kernel/Image:kernel
+
 # Virtual A/B with compression
 ENABLE_VIRTUAL_AB := true
 PRODUCT_VIRTUAL_AB_COMPRESSION_METHOD := lz4

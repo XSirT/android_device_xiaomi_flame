@@ -32,21 +32,23 @@ Then in `BoardConfig.mk` replace `FLARIX_SET_FROM_LPDUMP` (super size) and
 `BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE`.
 
 ## Building from source
-Flarix uses the LineageOS 23 source tree as its build base (like crDroid, Infinity X and
-Evolution X do); the Flarix parts are added on top through `flarix_local_manifest.xml`.
-The product makefile is still named `lineage_flame.mk` because that build base expects it.
+Flarix OS is built on AOSP (Android 16), the same way OEM ROMs like ColorOS and HyperOS are.
+The Flarix parts (Setup, Launcher, overlays, fonts, boot animation, branding) come from
+`vendor/flarix` (repo `flarix-gsi`, see its `config/flarix.mk` and `Android.bp`).
 A full source build needs a build server (about 300 GB of disk); GitHub Actions is too small.
 ```
-repo init -u https://github.com/LineageOS/android.git -b lineage-23.0 --git-lfs --depth=1
+repo init -u https://android.googlesource.com/platform/manifest -b android16-qpr2-release --depth=1
 mkdir -p .repo/local_manifests && cp flarix_local_manifest.xml .repo/local_manifests/flarix.xml
 repo sync -c -j8 --no-tags --no-clone-bundle
 device/xiaomi/flame/scripts/extract-stock-images.sh <HyperOS3 fastboot .tgz>
 cp <Flarix kernel Image> device/xiaomi/flame/prebuilts/kernel/Image
-. build/envsetup.sh && lunch lineage_flame-bp2a-userdebug && m bacon
+ls build/release/release_configs/        # pick the release name for lunch (bp2a in AndroidProducts.mk)
+. build/envsetup.sh && lunch flarix_flame-bp2a-userdebug && m
 ```
 
 ## Known risks for the first boots (expected, fixed with logs)
-- VoLTE/VoWiFi: Qualcomm's system-side IMS pieces are not in the source base by default.
+- VoLTE/VoWiFi: Qualcomm's system-side IMS pieces (ims, qti-telephony) are not in AOSP; take them from the stock system_ext dump.
 - HALs the Android 16 system wants that the Android 15 vendor doesn't declare (VINTF).
 - Display cutout/rounded-corner overlay still to be taken from the stock overlay APK.
-- `lunch` release name (`bp2a`) to be confirmed against lineage-23.0.
+- `lunch` release name (`bp2a`) to be confirmed against the synced AOSP tag.
+- Default home: Flarix Launcher and Launcher3 (kept for Recents) are both installed; Flarix Setup should set Flarix Launcher as home.

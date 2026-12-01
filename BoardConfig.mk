@@ -3,8 +3,8 @@
 # POCO M7 5G / Redmi 14C 5G / Redmi 14R 5G (Snapdragon 4 Gen 2, "parrot"/"ravelin")
 #
 # Strategy (v1): build system, system_ext and product from source (Flarix OS on
-# LineageOS 23 / Android 16) and ship the stock HyperOS 3 vendor-side images as
-# prebuilts. This keeps camera, modem, display and audio exactly as Xiaomi ships
+# AOSP Android 16, the same way OEM ROMs are built) and ship the stock HyperOS 3
+# vendor-side images as prebuilts. This keeps camera, modem, display and audio exactly as Xiaomi ships
 # them. Values below come from the stock OS3.0.2.0.WGUCNXM firmware.
 #
 DEVICE_PATH := device/xiaomi/flame
@@ -39,10 +39,8 @@ BOARD_KERNEL_CMDLINE := video=vfb:640x400,bpp=32,memsize=3072000 nokaslr log_buf
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_RAMDISK_USE_LZ4 := true
 
-# Kernel: prebuilt Flarix kernel (GKI android15-6.6) - see prebuilts/kernel/README.md
-TARGET_FORCE_PREBUILT_KERNEL := true
-BOARD_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/kernel/Image
-TARGET_PREBUILT_KERNEL := $(BOARD_PREBUILT_KERNEL)
+# Kernel: prebuilt Flarix kernel (GKI android15-6.6), copied to $(PRODUCT_OUT)/kernel
+# by device.mk - see prebuilts/kernel/README.md
 
 # Partition sizes (bytes). boot and vendor_boot measured from stock images.
 BOARD_BOOTIMAGE_PARTITION_SIZE := 100663296

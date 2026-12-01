@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Flarix OS local manifest (LineageOS 23 base).
+  Flarix OS local manifest (AOSP Android 16 base).
   Put in .repo/local_manifests/flarix.xml after `repo init`.
-  Replace YOUR_GITHUB_USER with the account that hosts the Flarix repos.
 -->
 <manifest>
-  <remote name="flarix" fetch="https://github.com/YOUR_GITHUB_USER" />
+  <remote name="flarix" fetch="https://github.com/XSirT" />
 
-  <!-- Device tree (this folder) -->
+  <!-- Device tree (this repo) -->
   <project path="device/xiaomi/flame" name="android_device_xiaomi_flame" remote="flarix" revision="main" />
 
-  <!-- Flarix OS layer: branding, Flarix Studio, Glass, Pill, launcher (added in step 5) -->
-  <!-- <project path="vendor/flarix" name="android_vendor_flarix" remote="flarix" revision="main" /> -->
+  <!-- Flarix OS: apps (Setup, Launcher), overlays, fonts, boot animation, product config -->
+  <project path="vendor/flarix" name="flarix-gsi" remote="flarix" revision="main" />
 </manifest>
