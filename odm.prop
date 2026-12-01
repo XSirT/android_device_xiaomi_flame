@@ -1,0 +1,20 @@
+# Audio
+ro.vendor.audio.karaoke.enable=true
+vendor.audio.timecheck_timeoutMs=10000
+
+# Display
+vendor.display.force_tonemapping=1
+
+# Radio
+persist.vendor.radio.dynamic_sar=1
+
+# Miscellaneous
+persist.vendor.tracking.dfs=true
+ro.miui.audio.karaoke.suppot.lowlatency=true
+ro.product.device_for_attestation=flame
+ro.product.manufacturer_for_attestation=Xiaomi
+ro.product.odm.cert=flame
+ro.product.odm.marketname=flame
+ro.vendor.qti.va_odm.support=1
+ro.vendor.s2_reboot_time=12
+
