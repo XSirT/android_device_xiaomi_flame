@@ -1,0 +1,9 @@
+system_dlkm/flatten/lib/modules/modules.dep
+system_dlkm/flatten/lib/modules/modules.load
+system_dlkm/lib/modules/6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k/modules.dep
+system_dlkm/lib/modules/6.6.118-android15-8-ge56cf6b09cca-ab15511674-4k/modules.load
+vendor_dlkm/lib/modules/modules.dep
+vendor_dlkm/lib/modules/modules.load
+bootimg/vendor_boot/vendor_ramdisk00.d/lib/modules/modules.load.recovery
+bootimg/vendor_boot/vendor_ramdisk00.d/lib/modules/modules.dep
+bootimg/vendor_boot/vendor_ramdisk00.d/lib/modules/modules.load

@@ -1,0 +1,23 @@
+####################################
+# from generate-common-build-props
+# These properties identify this partition image.
+####################################
+ro.product.odm_dlkm.brand=Redmi
+ro.product.odm_dlkm.device=mivendor
+ro.product.odm_dlkm.manufacturer=Xiaomi
+ro.product.odm_dlkm.model=Xiaomi for arm64
+ro.product.odm_dlkm.cert=
+ro.product.odm_dlkm.marketname=
+ro.product.odm_dlkm.name=mivendor
+ro.odm_dlkm.build.date=Sat Oct 10 19:41:02 CST 2026
+ro.odm_dlkm.build.date.utc=1791632462
+ro.odm_dlkm.build.fingerprint=Redmi/mivendor/mivendor:15/AQ3A.250604.001/OS3.0.303.0.WGUINXM:user/release-keys
+ro.odm_dlkm.build.id=AQ3A.250604.001
+ro.odm_dlkm.build.tags=release-keys
+ro.odm_dlkm.build.type=user
+ro.odm_dlkm.build.version.incremental=OS3.0.303.0.WGUINXM
+ro.odm_dlkm.build.version.release=15
+ro.odm_dlkm.build.version.release_or_codename=15
+ro.odm_dlkm.build.version.sdk=35
+# end of file
+
