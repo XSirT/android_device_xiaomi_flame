@@ -27,6 +27,9 @@ else
   mv "$SUPER" "$W/super.raw"
 fi
 rm -f "$IMG"/super.img*
+mkdir -p "$D/_info"; python3 "$W/tools/lpunpack.py" --info "$W/super.raw" > "$D/_info/super-metadata.txt" 2>&1 || true
+echo "super raw size: $(stat -c %s "$W/super.raw")" | tee -a "$D/_info/super-metadata.txt"
+grep -iE "size|group|Name:" "$D/_info/super-metadata.txt" | head -40
 python3 "$W/tools/lpunpack.py" "$W/super.raw" "$PARTS" || { echo "lpunpack failed"; exit 1; }
 rm -f "$W/super.raw"
 # keep the _a slot (the _b slot is empty in factory images), drop the suffix
