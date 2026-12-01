@@ -93,61 +93,21 @@ jobs:
             Extracted file trees: branch `dump/${{ inputs.version }}`. Generated trees: branches `aospdtgen/...` and `twrpdtgen/...`.
           files: /mnt/fwdump/out/images/*
 
-      - name: Push extracted files and generated trees (branches)
+      - name: Push generated trees and extracted files (branches)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -u
           REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          push_dir() {  # <src dir> <branch> <filter: all|lite>
-            local src="$1" br="$2" mode="$3" R=$W/repo-$(echo $br | tr / _)
-            rm -rf $R; mkdir -p $R; cd $R
-            git init -q; git checkout -q --orphan "$br"
-            git config user.name "flarix-bot"; git config user.email "flarix-bot@users.noreply.github.com"
-            git config http.postBuffer 524288000
-            git remote add origin "$REMOTE"
-            # rsync filter: no file over 95 MB (GitHub limit); app/runtime binaries live in the release images
-            local ex=(--max-size=95m)
-            [ "$mode" = lite ] && ex+=(--exclude='*.apk' --exclude='*.apex' --exclude='*.capex' --exclude='*.jar' --exclude='*.odex' --exclude='*.vdex' --exclude='*.art' --exclude='*.oat' --exclude='*.prof')
-            rsync -a "${ex[@]}" "$src"/ ./ 2>/dev/null
-            # commit + push one chunk at a time so no single push gets near the 2 GB limit
-            local chunks=()
-            for top in $(ls -A | grep -v '^\.git$'); do
-              if [ -d "$top" ] && [ "$(du -sm "$top" | cut -f1)" -gt 1200 ]; then
-                for sub in "$top"/*; do chunks+=("$sub"); done
-              else chunks+=("$top"); fi
-            done
-            for c in "${chunks[@]}"; do
-              git add -A -- "$c" 2>/dev/null || continue
-              git diff --cached --quiet && continue
-              git commit -q -m "$VER: $c"
-              for t in 1 2 3; do git push -q origin "HEAD:refs/heads/$br" && break; sleep 20; done
-            done
-            echo "$br: $(git rev-list --count HEAD) commits, $(du -sh --exclude=.git . | cut -f1)"
-            cd $W
+          newbranch() {  # <src dir> <branch> <skip-ext>
+            local R=$W/repo-$(echo $2 | tr / _); rm -rf $R; mkdir -p $R; cp -a "$1"/. $R/ 2>/dev/null
+            cd $R; git init -q; git checkout -q --orphan "$2"
+            git config user.name flarix-bot; git config user.email flarix-bot@users.noreply.github.com
+            git config http.postBuffer 524288000; git remote add origin "$REMOTE"
+            python3 $GITHUB_WORKSPACE/scripts/dump/push-batches.py $R "$2" "$VER" "$3" || true
+            cd $W; rm -rf $R
           }
-          sudo apt-get install -y -qq rsync >/dev/null
-          # full trees for vendor-side partitions, configs/libs for the system side
-          mkdir -p $W/stage
-          for d in $W/dump/*; do
-            n=$(basename $d)
-            case $n in
-              system|system_ext|product|mi_ext) mkdir -p $W/stage/lite; mv $d $W/stage/lite/ ;;
-            esac
-          done
-          push_dir $W/dump "dump/$VER" all
-          # second pass on the same branch for the system-side partitions (configs, libs, props; no APKs)
-          R=$W/repo-dump_$VER; [ -d $W/stage/lite ] && {
-            cd $R; rsync -a --max-size=95m --exclude='*.apk' --exclude='*.apex' --exclude='*.capex' --exclude='*.jar' \
-              --exclude='*.odex' --exclude='*.vdex' --exclude='*.art' --exclude='*.oat' --exclude='*.prof' $W/stage/lite/ ./
-            for top in system system_ext product mi_ext; do
-              [ -d $top ] || continue
-              for sub in $top/*; do
-                git add -A -- "$sub"; git diff --cached --quiet && continue
-                git commit -q -m "$VER: $sub (no apks)"
-                for t in 1 2 3; do git push -q origin "HEAD:refs/heads/dump/$VER" && break; sleep 20; done
-              done
-            done
-            cd $W; }
-          [ -d $W/aospdtgen ] && push_dir $W/aospdtgen "aospdtgen/$VER" all || echo "no aospdtgen output"
-          [ -d $W/twrpdtgen ] && push_dir $W/twrpdtgen "twrpdtgen/$VER" all || echo "no twrpdtgen output"
+          [ -d $W/aospdtgen ] && newbranch $W/aospdtgen "aospdtgen/$VER" "" || echo "no aospdtgen"
+          [ -d $W/twrpdtgen ] && newbranch $W/twrpdtgen "twrpdtgen/$VER" "" || echo "no twrpdtgen"
+          # extracted files: APKs/APEX/odex are in the release images
+          newbranch $W/dump "dump/$VER" ".apk,.apex,.capex,.odex,.vdex,.art,.oat,.prof,.jar"
