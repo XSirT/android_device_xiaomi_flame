@@ -9,6 +9,12 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.m
 # Device
 $(call inherit-product, device/xiaomi/flame/device.mk)
 
+# Google Play Store only. Default on; build without it: FLARIX_GAPPS=false m
+FLARIX_GAPPS ?= true
+ifeq ($(FLARIX_GAPPS),true)
+$(call inherit-product, device/xiaomi/flame/gapps.mk)
+endif
+
 # Flarix OS: branding, Flarix Setup, Flarix Launcher, fonts, boot animation, Glass, Pill, Studio
 $(call inherit-product, vendor/flarix/config/flarix.mk)
 

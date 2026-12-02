@@ -5,10 +5,14 @@
 -->
 <manifest>
   <remote name="flarix" fetch="https://github.com/XSirT" />
+  <remote name="gitlab" fetch="https://gitlab.com/" />
 
   <!-- Device tree (this repo) -->
   <project path="device/xiaomi/flame" name="android_device_xiaomi_flame" remote="flarix" revision="main" />
 
   <!-- Flarix OS: apps (Setup, Launcher), overlays, fonts, boot animation, product config -->
   <project path="vendor/flarix" name="flarix-gsi" remote="flarix" revision="main" />
+
+  <!-- Google Play Store only (FLARIX_GAPPS=true): MindTheGapps for Android 16 -->
+  <project path="vendor/gapps" name="MindTheGapps/vendor_gapps" remote="gitlab" revision="baklava" clone-depth="1" />
 </manifest>

@@ -66,3 +66,13 @@ ls build/release/release_configs/        # pick the release name for lunch (bp2a
 - Display cutout: HyperOS draws it from its own framework, not from an overlay, so the
   notch size is set after the first boot (`adb shell dumpsys display`).
 - Default home: Flarix Launcher and Launcher3 (kept for Recents) are both installed; Flarix Setup should set Flarix Launcher as home.
+
+## Google Play Store
+Flarix ships **only the Play Store** from Google, nothing else (no Google Setup Wizard, Assistant,
+Gboard, Wellbeing or sync adapters). Play Store needs Google Play services and Google Services
+Framework to run, so those two come with it. Source: [MindTheGapps](https://gitlab.com/MindTheGapps/vendor_gapps)
+Android 16 (`baklava`), synced to `vendor/gapps` by `flarix_local_manifest.xml`; the package list is in `gapps.mk`.
+
+- Default build includes it. For a build without Google: `FLARIX_GAPPS=false m`
+- A self-built ROM is not Play-certified. After first sign-in, register the device's GSF ID at
+  google.com/android/uncertified (Google's official page for custom ROMs).
