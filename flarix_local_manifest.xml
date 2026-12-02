@@ -10,6 +10,9 @@
   <!-- Device tree (this repo) -->
   <project path="device/xiaomi/flame" name="android_device_xiaomi_flame" remote="flarix" revision="main" />
 
+  <!-- Xiaomi IMS / VoLTE / data blobs from stock system_ext (fill it with its "Extract blobs" workflow) -->
+  <project path="vendor/xiaomi/flame" name="android_vendor_xiaomi_flame" remote="flarix" revision="main" />
+
   <!-- Flarix OS: apps (Setup, Launcher), overlays, fonts, boot animation, product config -->
   <project path="vendor/flarix" name="flarix-gsi" remote="flarix" revision="main" />
 

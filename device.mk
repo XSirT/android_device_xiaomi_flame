@@ -54,8 +54,8 @@ PRODUCT_PACKAGES += \
     FlarixFlameSystemUIOverlay
 
 # Calls / VoLTE / VoWiFi: Qualcomm IMS pieces from stock system_ext.
-# The list is proprietary-files-ims.txt; they are pulled into vendor/xiaomi/flame
-# and enabled with this flag once that repo exists.
+# The list is proprietary-files-ims.txt; github.com/XSirT/android_vendor_xiaomi_flame holds them
+# (its "Extract blobs" workflow pulls them from the stock firmware) and is synced to vendor/xiaomi/flame.
 ifneq ($(wildcard vendor/xiaomi/flame/flame-vendor.mk),)
 $(call inherit-product, vendor/xiaomi/flame/flame-vendor.mk)
 endif
